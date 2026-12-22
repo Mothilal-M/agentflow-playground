@@ -1,0 +1,35 @@
+name: Validate contribution branches
+on:
+  push:
+    branches: [ci/verify-open-source-fixes-20261222]
+permissions:
+  contents: read
+jobs:
+  validate:
+    name: ${{ matrix.fix }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - fix: preview
+            sha: 95a25be943fe3b01c67d5879abe0e38176cb1ce9
+          - fix: eval
+            sha: b56f97b073b51ff1c8c2c8ae0cf17943d035107f
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm run format
+      - name: Check formatting on changed files
+        run: git diff --exit-code -- $(git diff-tree --no-commit-id --name-only -r HEAD)
+      - run: npm run lint
+      - run: npm test -- --run
+      - run: npm run build
